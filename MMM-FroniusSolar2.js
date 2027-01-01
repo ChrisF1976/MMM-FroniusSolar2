@@ -27,20 +27,12 @@ Module.register("MMM-FroniusSolar2", {
     start: function () {
         this.solarData = null;
         this.solarSOC = null; // Added for SOC
-        console.log("[MMM-FroniusSolar] Sending configuration to node_helper...");
+        console.log("[MMM-FroniusSolar2] Sending configuration to node_helper...");
         this.sendSocketNotification("SET_CONFIG", this.config); // Send configuration to node_helper
-        this.scheduleUpdate(); // Schedule periodic updates
     },
 
     getStyles: function () {
         return ["MMM-FroniusSolar2.css", "https://code.iconify.design/2/2.2.1/iconify.min.js"];
-    },
-
-    scheduleUpdate: function () {
-        const self = this;
-        setInterval(function () {
-            self.sendSocketNotification("GET_FRONIUS_DATA");
-        }, this.config.updateInterval);
     },
 
     socketNotificationReceived: function (notification, payload) {
@@ -50,10 +42,9 @@ Module.register("MMM-FroniusSolar2", {
                 P_Grid: Math.round(payload.P_Grid || 0),
                 P_Load: Math.round(payload.P_Load || 0),
                 P_PV: Math.round(payload.P_PV || 0),
+                P_House: Math.round(payload.P_House)
             };
-            this.solarSOC = payload.Inverters && payload.Inverters["1"] && payload.Inverters["1"].SOC
-                ? Math.round(payload.Inverters["1"].SOC)
-                : 0; // Fallback to 0 if SOC is undefined
+            this.solarSOC = Math.round(payload.SOC);
             this.updateDom();
         }
     },
@@ -71,8 +62,8 @@ Module.register("MMM-FroniusSolar2", {
         const strokeWidth = 12;
         const svgSize = 350; // Adjusted SVG height for labels and padding
 
-        // Recalculate house consumption
-        const outerPower = this.solarData.P_Grid + this.solarData.P_Akku + this.solarData.P_PV;
+        // House consumption
+        const outerPower = this.solarData.P_House;
 
         // Fixed positions for the gauges in dice layout
         const positions = {
